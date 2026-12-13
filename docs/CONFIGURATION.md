@@ -70,3 +70,7 @@ java -jar target/InfiniteChat-Agent-0.0.1-SNAPSHOT.jar
 5. 再验证流式响应、Redis 记忆及重启后的向量持久化。
 
 本文件描述待执行的真实联调步骤；已完成验证见[测试说明](VERIFICATION.md)。写入路径、身份权限和额度控制完善前，不应开放知识写入或直接暴露到公网。
+
+## 6. 混合检索与精排
+
+升级后的完整检索还需要 pg_search/ParadeDB 0.28+ 和可调用的 Rerank 模型；详见[混合检索配置](HYBRID_RETRIEVAL.md)。不安装扩展、不发起收费调用也能执行全部 48 项自动化测试。默认启用检索路线，索引初始化仍须显式开启；已有旧环境可通过 BM25_ENABLED=false、RERANK_ENABLED=false 保留纯向量模式。

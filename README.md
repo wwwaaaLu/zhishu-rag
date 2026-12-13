@@ -4,7 +4,7 @@
 
 **Java 17 · Spring Boot 3.5.9 · LangChain4j · Redis · PostgreSQL / pgvector**
 
-构建与 9 项离线测试已通过；真实模型、Redis / pgvector 联调待完成。
+构建与 48 项自动化测试已通过；真实模型、Redis / pgvector 联调待完成。
 
 [架构设计](docs/ARCHITECTURE.md) · [运行配置](docs/CONFIGURATION.md) · [API 文档](docs/API.md) · [测试说明](docs/VERIFICATION.md)
 
@@ -14,7 +14,7 @@
 
 ## 2. 核心功能
 
-- **知识检索问答**：加载本地 Markdown / 文本文档，切分并向量化，召回相关片段作为回答上下文。
+- **知识检索问答**：按 Markdown 三级标题切分，超长块递归细分；pgvector 与 BM25 双路召回，经 RRF 融合和 Rerank 精排形成回答上下文，重排失败回退至融合结果。
 - **连续对话**：按 `sessionId` 管理消息窗口，最多保留 20 条消息，使用 Redis 存储记忆。
 - **流式回答**：提供 `Flux<String>` 接口，客户端可按 `text/event-stream` 接收片段。
 - **工具调用**：保留时间、知识追加、邮件和搜索 MCP 适配；外部工具及知识写入默认关闭。
@@ -38,9 +38,9 @@ flowchart LR
     UI[聊天页面 / HTTP 客户端] --> API[AiChatController]
     API --> AI[AiServices]
     AI <--> MEM[(Redis 会话记忆)]
-    AI <--> RAG[ContentRetriever]
+    AI <--> RAG[Rerank / RRF 混合检索]
     RAG --> EMB[EmbeddingModel]
-    RAG <--> PG[(pgvector)]
+    RAG <--> PG[(pgvector / pg_search BM25)]
     AI --> MODEL[DashScope ChatModel]
     MODEL --> API
     API --> UI
@@ -55,7 +55,7 @@ flowchart LR
 
 | 实现 | 当前设计 | 代码入口 |
 | --- | --- | --- |
-| 文档切分与召回 | 按段落切分，300 字符窗口、100 字符重叠；最多召回 5 条，最低分数 0.25 | [RagConfig](src/main/java/com/shanyangcode/infinitechatagent/config/RagConfig.java) |
+| 文档切分与召回 | 按三级标题切分；超过 1500 字符递归细分为 1000 字符块、重叠 100；双路各召回最多 20 条，最终取 5 条 | [RagConfig](src/main/java/com/shanyangcode/infinitechatagent/config/RagConfig.java) |
 | 来源元数据 | 保留 `file_name`，并将来源名加入片段文本 | [RagConfig](src/main/java/com/shanyangcode/infinitechatagent/config/RagConfig.java) |
 | 对话记忆 | `MessageWindowChatMemory` + Redis，20 条窗口，默认 TTL 3600 秒 | [AiChatService](src/main/java/com/shanyangcode/infinitechatagent/ai/AiChatService.java) |
 | 可选工具 | 条件装配与 `ObjectProvider` 注入，关闭外部工具不阻断核心 Bean 装配 | [AiChatService](src/main/java/com/shanyangcode/infinitechatagent/ai/AiChatService.java) |
@@ -78,7 +78,7 @@ src/main/resources/
 ├── docs/demo.md
 ├── front/         # 聊天页面
 └── system-prompt/
-src/test/          # 9 项离线测试
+src/test/          # 48 项自动化测试
 docs/              # 架构、配置、接口与验证说明
 ```
 
@@ -90,7 +90,7 @@ docs/              # 架构、配置、接口与验证说明
 mvn verify
 ```
 
-**真实聊天与 RAG 联调**需要 Redis、启用 vector 扩展的 PostgreSQL，以及自己的 DashScope 模型权限与凭据。配置字段见 [.env.example](.env.example)；Spring Boot 不会自动加载 `.env`，请在终端或 IDE 中设置环境变量。
+**真实聊天与 RAG 联调**需要 Redis、同时启用 vector 与 pg_search 扩展的 PostgreSQL/ParadeDB，以及自己的 DashScope 模型权限与凭据。配置字段见 [.env.example](.env.example)；Spring Boot 不会自动加载 `.env`，请在终端或 IDE 中设置环境变量。
 
 ```powershell
 New-Item -ItemType Directory -Force data/docs | Out-Null
@@ -120,16 +120,20 @@ java -jar target/InfiniteChat-Agent-0.0.1-SNAPSHOT.jar
 
 | 测试范围 | 数量 |
 | --- | --- |
-| AI 核心及可选工具装配 | 2 |
-| 普通/流式接口、写入禁用、页面静态访问 | 4 |
-| 文档加载、来源元数据、检索管线及导入开关 | 3 |
+| 原有聊天、静态页、装配与 RAG 回归 | 9 |
+| 标题切分、BM25 SQL、RRF 与 Rerank 控制流 | 22 |
+| Rerank 本机 HTTP 协议测试 | 4 |
+| 增量写入及部分成功 | 6 |
+| 最终 AI 装配、监控异常与邮件替身 | 7 |
 
-共 9 项离线测试。模型回复使用 Mockito，检索使用合成向量与内存存储；这些结果不代表真实模型效果、Redis / pgvector 持久化或在线部署已验证。详见[测试说明](docs/VERIFICATION.md)。
+共 48 项运行、48 项通过，0 failures、0 errors、0 skipped。使用 Mockito、合成向量、内存存储及回环 HTTP 服务器；这些结果不代表真实数据库索引、Redis TTL 或模型效果已验证。详见[测试说明](docs/VERIFICATION.md)。
+
+混合检索所需的 pg_search 版本、非破坏性索引初始化及重排开关见[混合检索配置](docs/HYBRID_RETRIEVAL.md)。BM25 与向量共用表；无需对新增知识维护第二份应用侧索引。
 
 ## 10. 后续规划
 
 - 完成真实模型、Redis 与 pgvector 的最小端到端联调。
-- 建立检索质量基线，补充引用展示与评测用例。
+- 完成 pg_search 索引与真实 Rerank 联调，建立检索质量基线并补充引用展示。
 - 完善文档重复导入处理、失败补偿和知识写入校验。
 - 补充身份认证、知识访问控制、调用限额与监控标签治理。
 

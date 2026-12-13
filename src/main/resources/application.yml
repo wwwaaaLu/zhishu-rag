@@ -44,6 +44,19 @@ tools:
     enabled: ${EMAIL_ENABLED:false}
 
 rag:
+  recall-top-n: ${RAG_RECALL_TOP_N:20}
+  vector-min-score: ${RAG_VECTOR_MIN_SCORE:0.25}
+  rrf-k: ${RAG_RRF_K:60}
+  rerank-top-k: ${RAG_RERANK_TOP_K:5}
+  rerank-min-score: ${RAG_RERANK_MIN_SCORE:0.2}
+  bm25:
+    enabled: ${BM25_ENABLED:true}
+    initialize-index: ${BM25_INITIALIZE_INDEX:false}
+  rerank:
+    enabled: ${RERANK_ENABLED:true}
+    model-name: ${RERANK_MODEL:qwen3-rerank}
+    endpoint: ${RERANK_ENDPOINT:https://dashscope.aliyuncs.com/api/v1/services/rerank/text-rerank/text-rerank}
+    timeout-seconds: ${RERANK_TIMEOUT_SECONDS:15}
   load-on-startup: ${RAG_LOAD_ON_STARTUP:false}
   knowledge-write-enabled: ${RAG_KNOWLEDGE_WRITE_ENABLED:false}
 

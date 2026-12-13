@@ -22,6 +22,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 // Offline MVC slice: no Redis, database, model API, SMTP or MCP connection is opened.
+@org.springframework.context.annotation.Import(com.shanyangcode.infinitechatagent.service.KnowledgeWriteService.class)
 @WebMvcTest(AiChatController.class)
 @ContextConfiguration(classes = InfiniteChatAgentApplication.class)
 @TestPropertySource(properties = {

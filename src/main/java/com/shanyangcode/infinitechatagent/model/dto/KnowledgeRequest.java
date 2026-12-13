@@ -19,7 +19,7 @@ public class KnowledgeRequest implements Serializable {
     private String answer;
 
     /**
-     * 来源文件名；当前 HTTP 写入实现要求提供有效值，用于 file_name 元数据
+     * 来源文件名；省略时使用 InfiniteChat.md，仅允许知识目录中的 Markdown 文件名
      */
     private String sourceName;
 

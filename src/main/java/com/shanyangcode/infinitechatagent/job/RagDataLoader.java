@@ -16,6 +16,7 @@ import java.util.List;
 /**
  * 自动加载文档
  */
+@org.springframework.core.annotation.Order(10)
 @Component
 @ConditionalOnProperty(name = "rag.load-on-startup", havingValue = "true")
 @Slf4j

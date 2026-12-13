@@ -41,11 +41,12 @@ public class AiModelMonitorListener implements ChatModelListener {
             log.error("MonitorContext is null when processing request");
             return;
         }
-        String userId = context.getUserId() != null ? context.getUserId().toString() : "unknown";
-        String sessionId = context.getSessionId() != null ? context.getSessionId().toString() : "unknown";
+        String userId = context.getUserId() != null ? id(context.getUserId()) : "unknown";
+        String sessionId = context.getSessionId() != null ? id(context.getSessionId()) : "unknown";
         requestContext.attributes().put(MONITOR_CONTEXT_KEY, context);
         // 获取模型名称
         String modelName = requestContext.chatRequest().modelName();
+        if (modelName == null) modelName = "unknown";
 
         log.info(">>> AI请求开始 | 用户: {} | 会话: {} | 模型: {}", userId, sessionId, modelName);
         // 记录请求指标
@@ -55,6 +56,7 @@ public class AiModelMonitorListener implements ChatModelListener {
     @Override
     public void onResponse(ChatModelResponseContext responseContext) {
         String modelName = responseContext.chatResponse().metadata().modelName();
+        if (modelName == null) modelName = "unknown";
         // 从属性中获取监控信息（由 onRequest 方法存储）
         Map<Object, Object> attributes = responseContext.attributes();
         // 1. 从监控上下文中获取信息
@@ -65,8 +67,8 @@ public class AiModelMonitorListener implements ChatModelListener {
             return;
         }
         
-        String userId = context.getUserId().toString();
-        String sessionId = context.getSessionId().toString();
+        String userId = id(context.getUserId());
+        String sessionId = id(context.getSessionId());
         // 2. 计算耗时
         Duration durationMs = calculateDuration(attributes);
 
@@ -102,10 +104,11 @@ public class AiModelMonitorListener implements ChatModelListener {
             return;
         }
         
-        String userId = context.getUserId().toString();
-        String sessionId = context.getSessionId().toString();
+        String userId = id(context.getUserId());
+        String sessionId = id(context.getSessionId());
         String modelName = errorContext.chatRequest().modelName();
-        String errorMessage = errorContext.error().getMessage();
+        if (modelName == null) modelName = "unknown";
+        String errorMessage = java.util.Objects.toString(errorContext.error().getMessage(), errorContext.error().getClass().getSimpleName());
         log.error("AI 请求失败 | 耗时: {}ms | 错误原因: {}", durationMs.toMillis(), errorContext.error().getMessage());
 
         // 记录失败请求
@@ -117,6 +120,8 @@ public class AiModelMonitorListener implements ChatModelListener {
     /**
      * 从 attributes 中取出开始时间并计算间隔
      */
+    private String id(Long value) { return value == null ? "unknown" : value.toString(); }
+
     private Duration calculateDuration(Map<Object, Object> attributes) {
         Instant startTime = (Instant) attributes.get(START_TIME_KEY);
         if (startTime != null) {
