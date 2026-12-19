@@ -1,0 +1,22 @@
+.markdown { line-height: 1.85; overflow-wrap: anywhere }
+.markdown :where(p, ul, ol, blockquote, .snippet, .table-scroll) { margin: 10px 0 }
+.markdown :is(h1,h2,h3,h4,h5,h6) { white-space: normal; font-size: 16px; margin: 16px 0 6px; line-height: 1.5 }
+.markdown h1 { font-size: 21px }
+.markdown h2 { font-size: 19px }
+.markdown > :first-child { margin-top: 0 }
+.markdown > :last-child { margin-bottom: 0 }
+.markdown :is(ul,ol) { padding-left: 24px }
+.markdown li::marker, .markdown a { color: var(--blue) }
+.markdown blockquote { border-left: 3px solid #96b6fb; color: #486082; background: #f6f9ff; padding: 2px 14px }
+.markdown hr { border: none; border-top: 1px solid var(--line) }
+.markdown code { font: .9em/1.65 Consolas, monospace }
+.markdown :not(pre) > code { color: #325ec8; background: #edf3ff; padding: 2px 4px; border-radius: 4px }
+.snippet { border-radius: 9px; overflow: hidden }
+.snippet > div { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #ebeff6; padding: 6px 13px; font-size: 13px }
+.snippet button { flex-shrink: 0; padding: 2px 5px }
+.markdown .snippet pre { margin: 0; background: #282c34; max-height: 55vh; overflow: auto }
+.markdown pre code.hljs { display: block; overflow: visible; padding: 14px; color: #ecf1fc; width: max-content; min-width: 100% }
+.table-scroll { overflow: auto }
+.markdown .table-scroll table { border-collapse: collapse; margin: 0; min-width: 100% }
+.markdown :is(td,th) { border: 1px solid #dbe3f0; padding: 6px 12px; min-width: 85px }
+.markdown th { background: #f2f6ff; text-align: left }

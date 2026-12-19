@@ -9,7 +9,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /** Two-stage retrieval adapted from the teaching document; invalid scores also trigger fallback. */
-public class RerankingContentRetriever implements ContentRetriever {
+public class RerankingContentRetriever implements TraceableRetriever {
   private static final Logger LOG = LoggerFactory.getLogger(RerankingContentRetriever.class);
   private final ContentRetriever base;
   private final ScoringModel scorer;
@@ -27,8 +27,10 @@ public class RerankingContentRetriever implements ContentRetriever {
   }
 
   @Override
-  public List<Content> retrieve(Query query) {
-    List<Content> candidates = base.retrieve(query);
+  public List<Content> retrieve(Query query, RetrievalTrace trace) {
+    List<Content> candidates = base instanceof HybridContentRetriever hybrid
+        ? hybrid.retrieve(query, trace) : base.retrieve(query);
+    if (trace != null) trace.rerank = "skipped";
     if (candidates == null || candidates.isEmpty()) return List.of();
     if (candidates.size() == 1) return List.copyOf(candidates);
     try {
@@ -49,10 +51,17 @@ public class RerankingContentRetriever implements ContentRetriever {
               .limit(topK)
               .map(candidates::get)
               .toList();
+      if (trace != null) {
+        trace.rerank = filtered.isEmpty() ? "below" : "applied";
+        trace.threshold = threshold;
+        for (int i = 0; i < candidates.size(); i++)
+          trace.row(candidates.get(i)).score = scores.get(i);
+      }
       return filtered.isEmpty()
           ? order.stream().limit(topK).map(candidates::get).toList()
           : filtered;
     } catch (RuntimeException e) {
+      if (trace != null) trace.rerank = "fallback";
       LOG.warn("Rerank failed; returning fused candidates ({})", e.getClass().getSimpleName());
       return List.copyOf(candidates.subList(0, Math.min(topK, candidates.size())));
     }

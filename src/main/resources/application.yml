@@ -58,6 +58,7 @@ rag:
     endpoint: ${RERANK_ENDPOINT:https://dashscope.aliyuncs.com/api/v1/services/rerank/text-rerank/text-rerank}
     timeout-seconds: ${RERANK_TIMEOUT_SECONDS:15}
   load-on-startup: ${RAG_LOAD_ON_STARTUP:false}
+  documents-enabled: ${RAG_DOCUMENTS_ENABLED:false}
   knowledge-write-enabled: ${RAG_KNOWLEDGE_WRITE_ENABLED:false}
 
 logging:

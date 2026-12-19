@@ -46,6 +46,10 @@ public class AiChatService {
     @Bean
     public AiChat aiChat() {
 
+        return create(contentRetriever);
+    }
+
+    public AiChat create(ContentRetriever retriever) {
         List<Object> tools = new ArrayList<>();
         tools.add(new TimeTool());
         ragTool.ifAvailable(tools::add);
@@ -54,7 +58,7 @@ public class AiChatService {
         var builder = AiServices.builder(AiChat.class)
                 .chatModel(chatModel)
                 .streamingChatModel(streamingChatModel)
-                .contentRetriever(contentRetriever)
+                .contentRetriever(retriever)
 
                 .chatMemoryProvider(memoryId -> MessageWindowChatMemory
                         .builder()

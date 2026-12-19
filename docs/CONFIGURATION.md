@@ -74,3 +74,9 @@ java -jar target/InfiniteChat-Agent-0.0.1-SNAPSHOT.jar
 ## 6. 混合检索与精排
 
 升级后的完整检索还需要 pg_search/ParadeDB 0.28+ 和可调用的 Rerank 模型；详见[混合检索配置](HYBRID_RETRIEVAL.md)。不安装扩展、不发起收费调用也能执行全部 48 项自动化测试。默认启用检索路线，索引初始化仍须显式开启；已有旧环境可通过 BM25_ENABLED=false、RERANK_ENABLED=false 保留纯向量模式。
+
+## 7. V1.2 单知识库文档管理
+
+后端环境变量 `RAG_DOCUMENTS_ENABLED` 默认为 false。设为 true 并重启后允许上传及删除，首次访问自动创建当前向量表对应的 `<PGVECTOR_TABLE>_documents` 表，需要当前 schema 建表权限。原文以 bytea 保存，文档 UUID 写入向量 metadata.zhishu_id。不修改历史向量，不扫描 RAG_DOCS_PATH。关闭后保留现有目录只读访问和检索能力。无需调整 RAG_KNOWLEDGE_WRITE_ENABLED、启动导入或重建索引。
+
+按单实例、本机演示设计。原文和向量需一起备份。向量化会向模型服务发送内容，勿提交未授权资料。上传的目录登记与模型请求不在同一事务，异常中断请检查记录及向量数。删除采用单条 PostgreSQL 语句处理目录和向量，不清理 Redis 或浏览器历史。通过新会话验证变化。

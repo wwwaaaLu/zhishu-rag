@@ -21,11 +21,14 @@ public class RagConfig {
     return buildIngestor(model, store);
   }
 
+  public static MarkdownHeadingSplitter documentSplitter() {
+    return new MarkdownHeadingSplitter(3, 1500, DocumentSplitters.recursive(1000, 100));
+  }
+
   public EmbeddingStoreIngestor buildIngestor(
       EmbeddingModel model, EmbeddingStore<TextSegment> store) {
     return EmbeddingStoreIngestor.builder()
-        .documentSplitter(
-            new MarkdownHeadingSplitter(3, 1500, DocumentSplitters.recursive(1000, 100)))
+        .documentSplitter(documentSplitter())
         .textSegmentTransformer(
             segment -> {
               String file = segment.metadata().getString("file_name");
@@ -58,19 +61,19 @@ public class RagConfig {
       @Value("${rag.recall-top-n:20}") int topN,
       @Value("${rag.rrf-k:60}") double k) {
     PgBm25ContentRetriever sparse = bm25.getIfAvailable();
-    return new HybridContentRetriever(vector, sparse == null ? q -> List.of() : sparse, topN, k);
+    return new HybridContentRetriever(vector, sparse, topN, k);
   }
 
   @Bean
   @Primary
-  public ContentRetriever contentRetriever(
+  public TraceableRetriever contentRetriever(
       HybridContentRetriever hybrid,
       ObjectProvider<ScoringModel> scorer,
       @Value("${rag.rerank-top-k:5}") int topK,
       @Value("${rag.rerank-min-score:0.2}") double threshold) {
     ScoringModel model = scorer.getIfAvailable();
     return model == null
-        ? query -> hybrid.retrieve(query).stream().limit(topK).toList()
+        ? (query, trace) -> hybrid.retrieve(query, trace).stream().limit(topK).toList()
         : new RerankingContentRetriever(hybrid, model, topK, threshold);
   }
 }

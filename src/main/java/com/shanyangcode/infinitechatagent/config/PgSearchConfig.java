@@ -10,7 +10,6 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 
 @Configuration(proxyBeanMethods = false)
-@ConditionalOnProperty(name = "rag.bm25.enabled", havingValue = "true", matchIfMissing = true)
 public class PgSearchConfig {
   @Bean
   public JdbcTemplate pgSearchJdbcTemplate(
@@ -36,6 +35,7 @@ public class PgSearchConfig {
   }
 
   @Bean
+  @ConditionalOnProperty(name = "rag.bm25.enabled", havingValue = "true", matchIfMissing = true)
   public PgBm25ContentRetriever bm25ContentRetriever(
       @Qualifier("pgSearchJdbcTemplate") JdbcTemplate jdbc,
       @Value("${pgvector.table}") String table,
@@ -46,7 +46,7 @@ public class PgSearchConfig {
   @Bean
   @Order(20)
   @DependsOn("initEmbeddingStore")
-  @ConditionalOnProperty(name = "rag.bm25.initialize-index", havingValue = "true")
+  @ConditionalOnProperty(name = {"rag.bm25.enabled", "rag.bm25.initialize-index"}, havingValue = "true")
   public PgBm25IndexInitializer pgBm25IndexInitializer(
       @Qualifier("pgSearchJdbcTemplate") JdbcTemplate jdbc,
       @Value("${pgvector.table}") String table) {
